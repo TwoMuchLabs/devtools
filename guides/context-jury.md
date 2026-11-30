@@ -32,4 +32,4 @@ context-jury --review-only --task "Check the retry limit" --candidate "The retry
 
 Read the decision and reasons in the JSON result. If the local model is unavailable, the CLI can return `quarantine` and explain that setup is needed. In the default human-review mode, a promising excerpt can still return `quarantine`. The host or reviewer decides what goes into the agent’s context.
 
-[Learn more in the published package README](https://www.npmjs.com/package/context-jury#readme) · [npm releases](https://www.npmjs.com/package/context-jury?activeTab=versions)
+[Learn more on the Context Jury site](https://twomuchlabs.com/context-jury/) · [npm releases](https://www.npmjs.com/package/context-jury?activeTab=versions)
