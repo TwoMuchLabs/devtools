@@ -5,17 +5,49 @@ const registry = 'https://registry.npmjs.org/';
 const readme = new URL('../README.md', import.meta.url);
 const begin = '<!-- begin npm catalog -->';
 const end = '<!-- end npm catalog -->';
-const summaries = {
-  'agent-watch': 'See which coding agents are running and detect overlapping file edits.',
-  'anti-slop-linter': 'Find unnecessary complexity in a Git diff.',
-  'api-changelog-guard': 'Check staged code for API calls that break with the SDK versions you use.',
-  cairn: 'Turn security fixes into rules that catch the same mistake elsewhere.',
-  'context-jury': 'Check whether proposed context helps or harms an AI coding task.',
-  janitor: 'Remove dead code and verify each cleanup with your project’s tests.',
-  'oss-bounty-scout': 'Triage GitHub issues and trace regressions to the commit that introduced them.',
-  patchfare: 'Track coding-agent token usage and costs by issue.',
-  'pr-archaeologist': 'Use Git history and decision records to explain why code was written.',
-  yserve: 'Route model requests to local or remote endpoints according to policy.',
+const groups = ['Code review', 'Repository maintenance', 'Agent operations', 'More tools'];
+// Each curated guide has a stable path. Newly published packages also appear automatically.
+const guides = {
+  '@twomuchlabs/agent-watch': {
+    title: 'Agent Watch', group: 'Agent operations',
+    summary: 'See which coding agents are running and detect overlapping file edits.',
+  },
+  '@twomuchlabs/anti-slop-linter': {
+    title: 'Anti-Slop Linter', group: 'Code review',
+    summary: 'Find unnecessary complexity in a Git diff.',
+  },
+  '@twomuchlabs/api-changelog-guard': {
+    title: 'API Changelog Guard', group: 'Code review',
+    summary: 'Check staged code for API calls that break with the SDK versions you use.',
+  },
+  '@twomuchlabs/cairn': {
+    title: 'Cairn', group: 'Code review',
+    summary: 'Turn security fixes into rules that catch the same mistake elsewhere.',
+  },
+  'context-jury': {
+    title: 'Context Jury', group: 'Agent operations',
+    summary: 'Check whether proposed context helps or harms an AI coding task.',
+  },
+  '@twomuchlabs/janitor': {
+    title: 'Janitor', group: 'Repository maintenance',
+    summary: 'Remove dead code and verify each cleanup with your project’s tests.',
+  },
+  '@twomuchlabs/oss-bounty-scout': {
+    title: 'OSS Bounty Scout', group: 'Repository maintenance',
+    summary: 'Triage GitHub issues and trace regressions to the commit that introduced them.',
+  },
+  '@twomuchlabs/patchfare': {
+    title: 'Patchfare', group: 'Agent operations',
+    summary: 'Track coding-agent token usage and costs by issue.',
+  },
+  '@twomuchlabs/pr-archaeologist': {
+    title: 'PR Archaeologist', group: 'Repository maintenance',
+    summary: 'Use Git history and decision records to explain why code was written.',
+  },
+  '@twomuchlabs/yserve': {
+    title: 'Yserve', group: 'Agent operations',
+    summary: 'Route model requests to local or remote endpoints according to policy.',
+  },
 };
 
 async function registryJson(path) {
@@ -40,19 +72,31 @@ async function catalogEntry(name) {
   let command = 'npm install ' + name;
   if (bins.includes(short) || bins.length === 1) command = 'npx ' + name + ' --help';
   else if (bins.length) command = `npx --package=${name} ${bins.sort()[0]} --help`;
-  const description = summaries[short] ?? pkg.description ?? '';
-  return { short, row: `| [${name}](https://www.npmjs.com/package/${name}) | \`${version}\` | ${tableText(description)} | \`${command}\` |` };
+  const url = `https://www.npmjs.com/package/${name}`;
+  const guide = guides[name];
+  const { title, group } = guide ?? { title: name, group: 'More tools' };
+  const destination = guide ? `guides/${short}.md` : url;
+  const description = guide?.summary ?? pkg.description ?? '';
+  const row = `| [${title}](${destination}) | ${tableText(description)} | \`${command}\` | [${version}](${url}) |`;
+  return { short, group, row };
 }
 
 const listed = await registryJson('-/user/' + account + '/package');
 const entries = (await Promise.all(Object.keys(listed).map(catalogEntry))).filter(Boolean);
 if (!entries.length) throw new Error('npm returned an empty catalog');
 entries.sort((a, b) => a.short.localeCompare(b.short, 'en'));
-const table = [
-  '| npm package | Latest | What it does | Try it |',
-  '| --- | --- | --- | --- |',
-  ...entries.map(entry => entry.row),
-].join('\n');
+const sections = [];
+for (const group of groups) {
+  const rows = entries.filter(entry => entry.group === group);
+  if (!rows.length) continue;
+  sections.push([
+    `### ${group}`, '',
+    '| Tool & install guide | What it does | Try it | npm |',
+    '| --- | --- | --- | --- |',
+    ...rows.map(entry => entry.row),
+  ].join('\n'));
+}
+const table = sections.join('\n\n');
 
 const original = await readFile(readme, 'utf8');
 const start = original.indexOf(begin);
